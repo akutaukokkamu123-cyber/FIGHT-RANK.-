@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FR - FIGHT RANK SUPREME SYSTEM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <style>
+        :root {
+            --bg-base: #02050a;
+            --bg-panel: rgba(10, 18, 32, 0.75);
+            --bg-card: rgba(18, 30, 49, 0.5);
+            --border-glow: rgba(0, 188, 255, 0.3);
+            --border-muted: rgba(31, 53, 79, 0.5);
+            --text-neon: #00bcff;
+            --text-gold: #ffbe3b;
+            --text-main: #f0f4f8;
+            --text-sub: #7fa2c7;
+            --accent-red: #ff3b5c;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Rajdhani', sans-serif; }
+        
+        body { 
+            background: radial-gradient(circle at 50% 0%, #0d1b2e 0%, var(--bg-base) 70%);
+            color: var(--text-main); 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center;
+            min-height: 100vh;
+        }
+        
+        .app-container { width: 100%; max-width: 1200px; display: flex; flex-direction: column; gap: 24px; }
+        
+        /* Top Header */
+        .main-header {
+            text-align: center;
+            border-bottom: 2px dashed var(--border-muted);
+            padding-bottom: 15px;
+            margin-bottom: 5px;
+        }
+        .main-header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, #fff, var(--text-neon), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 188, 255, 0.4);
+        }
+        
+        .top-section { display: flex; flex-direction: column; gap: 24px; }
+        @media(min-width: 900px) { .top-section { display: grid; grid-template-columns: 1fr 1.3fr; } }
+
+        .column { 
+            background: var(--bg-panel); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-muted); 
+            border-radius: 12px; 
+            padding: 24px; 
+            display: flex; 
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        .column::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--text-neon); opacity: 0.5;
+        }
+
+        .section-title { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px; 
+            color: var(--text-sub); 
+            font-weight: bold; 
+            margin-bottom: 15px; 
+            letter-spacing: 2px; 
+            text-transform: uppercase; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* Premium Profile Box */
+        .profile-box { 
+            background: linear-gradient(135deg, rgba(16,28,47,0.8) 0%, rgba(5,10,18,0.9) 100%); 
+            border: 1px solid var(--border-glow); 
+            padding: 20px; 
+            border-radius: 8px;
+            box-shadow: inset 0 0 15px rgba(0,188,255,0.1);
+        }
+        .profile-flex { display: flex; gap: 20px; }
+        .avatar-box { 
+            width: 90px; height: 120px; 
+            background-color: #0c1624; background-size: cover; background-position: center; 
+            border: 2px solid var(--border-muted); border-radius: 6px; 
+            flex-shrink: 0; display: flex; align-items: center; justify-content: center; 
+            color: var(--text-sub); font-size: 11px; text-align: center; font-weight: bold;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .profile-info { display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; }
+        .name-main { font-size: 22px; font-weight: 800; color: white; letter-spacing: 0.5px; }
+        .sub-details { font-size: 12px; color: var(--text-sub); margin-top: 1px; font-family: 'Orbitron', sans-serif;}
+        .rank-val { font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 900; color: var(--text-gold); line-height: 1; margin-top: 5px; }
+        .points-val { font-size: 14px; color: var(--text-neon); font-weight: bold; margin-top: 2px; }
+
+        /* XP Bar Simulation */
+        .xp-container { width: 100%; height: 6px; background: #070e17; border-radius: 3px; margin-top: 15px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .xp-bar { width: 85%; height: 100%; background: linear-gradient(90deg, var(--text-neon), #0077ff); box-shadow: 0 0 8px var(--text-neon); }
+
+        .stats-table { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 15px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-muted); border-radius: 6px; overflow: hidden; }
+        .stats-cell { padding: 10px; text-align: center; border-right: 1px solid var(--border-muted); }
+        .stats-cell:last-child { border-right: none; }
+        .stats-cell span { display: block; font-size: 10px; color: var(--text-sub); font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .stats-cell div { font-size: 16px; font-weight: bold; color: white; margin-top: 2px; font-family: 'Orbitron', sans-serif; }
+        
+        .btn-action { 
+            background: linear-gradient(180deg, #0088ff 0%, #0055cc 100%); 
+            color: white; border: none; padding: 12px; font-size: 13px; font-weight: bold; 
+            border-radius: 6px; cursor: pointer; margin-top: 12px; width: 100%; transition: 0.2s; 
+            text-transform: uppercase; letter-spacing: 1px; font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 4px 15px rgba(0,119,255,0.3);
+        }
+        .btn-action:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,119,255,0.5); }
+
+        /* Luxury Scrollable Leaderboard */
+        .leaderboard-wrapper { height: 440px; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; gap: 8px; }
+        .leaderboard-wrapper::-webkit-scrollbar { width: 5px; }
+        .leaderboard-wrapper::-webkit-scrollbar-thumb { background: var(--border-muted); border-radius: 10px; }
+        
+        .leader-row { 
+            display: flex; align-items: center; background: rgba(13, 23, 38, 0.6); 
+            border: 1px solid var(--border-muted); padding: 10px 16px; border-radius: 8px; 
+            transition: transform 0.2s, border-color 0.2s; 
+        }
+        .leader-row:hover { transform: scale(1.01); background: rgba(18, 32, 53, 0.8); }
+        .leader-row.my-row { 
+            border-color: var(--text-neon); 
+            background: linear-gradient(90deg, rgba(0, 188, 255, 0.15) 0%, rgba(13, 23, 38, 0.6) 100%); 
+            box-shadow: inset 0 0 10px rgba(0,188,255,0.1);
+        }
+        
+        .cell-rank { width: 50px; font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 900; color: var(--text-sub); }
+        .rank-1 { border-left: 4px solid var(--text-gold); }
+        .rank-1 .cell-rank { color: var(--text-gold); text-shadow: 0 0 10px rgba(255,190,59,0.3); }
+        .rank-2 { border-left: 4px solid #b8c6d9; }
+        .rank-2 .cell-rank { color: #b8c6d9; }
+        .rank-3 { border-left: 4px solid #d18d58; }
+        .rank-3 .cell-rank { color: #d18d58; }
+        
+        .mini-avatar { width: 36px; height: 46px; background-color: #121e30; background-size: cover; background-position: center; border-radius: 4px; margin-right: 15px; border: 1px solid var(--border-muted); flex-shrink: 0; }
+        .cell-meta { flex-grow: 1; }
+        .meta-name { font-size: 15px; font-weight: 700; color: white; letter-spacing: 0.5px; }
+        .meta-sub { font-size: 11px; color: var(--text-sub); }
+        .cell-points { font-family: 'Orbitron', sans-serif; font-size: 15px; font-weight: 700; color: var(--text-sub); }
+        .my-row .cell-points { color: var(--text-neon); font-weight: 900; }
+
+        /* Form Inputs */
+        .input-group { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+        .input-field { background: #050a12; border: 1px solid var(--border-muted); color: white; padding: 12px; font-size: 13px; border-radius: 6px; transition: 0.2s; }
+        .input-field:focus { border-color: var(--text-neon); outline: none; box-shadow: 0 0 10px rgba(0,188,255,0.2); }
+        label { font-size: 11px; color: var(--text-sub); font-weight: bold; letter-spacing: 1px; }
+
+        /* Admin Trigger & Panel Overlap Custom */
+        .admin-panel-box {
+            max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; background: rgba(4,8,15,0.95); border-radius: 8px; margin-top: 10px;
+        }
+        .admin-panel-box.open { max-height: 400px; padding: 15px; border: 1px solid var(--text-gold); }
+
+        /* Bottom Section Historis */
+        .bottom-section { 
+            background: var(--bg-panel); border: 1px solid var(--border-muted); border-radius: 12px; padding: 24px; 
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .gen-badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; border-bottom: 1px solid var(--border-muted); padding-bottom: 15px; }
+        .gen-badge { 
+            background: rgba(13,24,41,0.6); border: 1px solid var(--border-muted); color: var(--text-sub); 
+            padding: 8px 14px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 6px; font-family: 'Orbitron', sans-serif; transition: 0.2s;
+        }
+        .gen-badge:hover { border-color: var(--text-neon); color: white; }
+        .gen-badge.active { background: var(--text-neon); color: #02050a; border-color: var(--text-neon); font-weight: 900; box-shadow: 0 0 12px rgba(0,188,255,0.4); }
+
+        .gen-detail-layout { display: flex; flex-direction: column; gap: 24px; }
+        @media(min-width: 768px) { .gen-detail-layout { display: grid; grid-template-columns: 1fr 1fr 1.2fr 1fr; } }
+        .big-gen-title { font-family: 'Orbitron', sans-serif; font-size: 54px; font-weight: 900; line-height: 1; }
+        .poster-wrapper { background: rgba(7,14,24,0.9); border: 1px solid var(--border-muted); padding: 12px; border-radius: 8px; text-align: center; }
+        .poster-img { width: 100%; height: 160px; background-color: #122033; background-size: cover; background-position: center; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--text-sub); font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="main-header">
+        <h1>FIGHT RANK REALTIME SYSTEM</h1>
+    </div>
+
+    <div class="top-section">
+        <div class="column">
+            <div class="section-title">UNIT PROFILE INTERNET <span id="status-login" style="color:var(--accent-red)">DISCONNECTED</span></div>
+            
+            <div class="profile-box" id="profile-area">
+                <div id="logged-out-view">
+                    <p style="font-size: 13px; color: var(--text-sub); text-align:center; margin-bottom:15px; line-height:1.4;">Hubungkan nama karakter petarung Anda ke database satelit global Fight Rank.</p>
+                    <div class="input-group" style="margin-bottom: 8px;">
+                        <input type="text" id="login-name-input" class="input-field" placeholder="Ketik Kode/Nama Unik Karakter...">
+                    </div>
+                    <button class="btn-action" onclick="bukaModalLoginSecaraLangsung()">Sinkronisasi Akun</button>
+                </div>
+                
+                <div id="logged-in-view" style="display: none; flex-direction: column;">
+                    <div class="profile-flex">
+                        <div class="avatar-box" id="my-avatar-view">NO DATA</div>
+                        <div class="profile-info">
+                            <div>
+                                <div class="name-main" id="my-name">---</div>
+                                <div class="sub-details" id="my-school">HANEUL REGIONAL HIGH</div>
+                            </div>
+                            <div>
+                                <div class="rank-val" id="my-rank">#--</div>
+                                <div class="points-val" id="my-points">0 SECURE PTS</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="xp-container"><div class="xp-bar"></div></div>
+                    <div class="stats-table">
+                        <div class="stats-cell"><span>BATTLES</span><div id="my-fight-count">194</div></div>
+                        <div class="stats-cell"><span>VICTORY</span><div id="my-win-count">185</div></div>
+                        <div class="stats-cell"><span>WIN RATIO</span><div id="my-win-rate" style="color:var(--text-neon)">95.3%</div></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="input-group" style="margin-top:20px;">
+                <label style="color: var(--text-gold)">MASTER COMMAND PIN (ENTER TO DECRYPT)</label>
+                <input type="password" id="admin-pin-input" class="input-field" style="border-color: rgba(255,190,59,0.2)" placeholder="Masukkan PIN Master..." oninput="validasiPinOtomatis(this.value)">
+            </div>
+
+            <div class="admin-panel-box" id="admin-panel-container">
+                <div style="font-family:'Orbitron'; font-size:12px; color:var(--text-gold); margin-bottom:8px;">MASTER DATABASE OVERRIDE</div>
+                <div class="input-group">
+                    <input type="number" id="edit-id-num" class="input-field" placeholder="ID Unit Sasaran (1-250)">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="edit-name-val" class="input-field" placeholder="Ubah Nama">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="edit-img-val" class="input-field" placeholder="URL Link Gambar/Foto">
+                </div>
+                <div class="input-group">
+                    <input type="number" id="edit-points-val" class="input-field" placeholder="Masukkan Jumlah Poin Baru">
+                </div>
+                <button class="btn-action" style="background: var(--text-gold); color: black;" onclick="simpanPerubahanKeFirebase()">Ambil Alih & Kirim Data</button>
+            </div>
+        </div>
+
+        <div class="column">
+            <div class="section-title" style="color:white;">GLOBAL LIVE RANKING INDEX</div>
+            <div class="leaderboard-wrapper" id="leaderboard-box">
+                <div style="text-align: center; color: var(--text-sub); font-size: 13px; margin-top: 30px;">Mengunduh data enkripsi server...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-section">
+        <div class="section-title" style="color:white;">CHRONOLOGICAL ERA INDEX</div>
+        <div class="gen-badge-row" id="badge-container"></div>
+        <div class="gen-detail-layout">
+            <div>
+                <div class="big-gen-title" id="view-gen-title" style="color:var(--text-neon)">G0</div>
+                <div style="font-size:12px; color:var(--text-gold); font-weight:bold; margin-top:5px; font-family:'Orbitron'" id="view-gen-sub">LEGEND FOUNDER</div>
+            </div>
+            <div>
+                <div class="poster-wrapper">
+                    <div class="poster-img" id="view-poster-img">NO DATA RECORDED</div>
+                    <div style="font-size:14px; font-weight:bold; margin-top:8px; letter-spacing:1px;" id="view-founder-name">RYU HAN-SUNG</div>
+                </div>
+            </div>
+            <div>
+                <div class="section-title" style="font-size:11px;">TITAN TRIO ERA INI</div>
+                <div id="view-top-three" style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; border: 1px solid var(--border-muted)"></div>
+            </div>
+            <div>
+                <div class="section-title" style="font-size:11px;">DEKRIPSI DATA ARSIP</div>
+                <p style="font-size:12px; color:var(--text-sub); line-height:1.6;" id="view-desc">-</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- FIREBASE SINKRONISASI DATABASE ---
+    const firebaseConfig = {
+        databaseURL: "https://fight-rank-7ca5a-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let daftarPetarung = [];
+    let namaUserLokal = localStorage.getItem('fr_user_premium_name') || "";
+
+    // GENERATOR DATA BACKUP OTOMATIS
+    function inisialisasiDatabaseBaru() {
+        daftarPetarung = [];
+        const topTen = [
+            { id: 1, name: "PARK MIN-JAE", points: 125780000, gen: 17, img: "" },
+            { id: 2, name: "CHOI TAE-HOON", points: 114230000, gen: 17, img: "" },
+            { id: 3, name: "KIM JUN-WOO", points: 98765432, gen: 17, img: "" },
+            { id: 4, name: "JANG SI-HWAN", points: 92310000, gen: 17, img: "" },
+            { id: 5, name: "LEE HYUN-SIK", points: 87660000, gen: 17, img: "" },
+            { id: 6, name: "HAN SEOK-JIIN", points: 85120000, gen: 15, img: "" },
+            { id: 7, name: "KANG DO-WAN", points: 82340000, gen: 14, img: "" },
+            { id: 8, name: "OH JAE-KYUNG", points: 78560000, gen: 13, img: "" },
+            { id: 9, name: "RYU MIN-KYU", points: 76410000, gen: 17, img: "" },
+            { id: 10, name: "MOON TAE-SUNG", points: 74200000, gen: 17, img: "" }
+        ];
+
+        topTen.forEach(p => daftarPetarung.push({ ...p, isMe: false }));
+
+        for (let i = 11; i <= 250; i++) {
+            daftarPetarung.push({
+                id: i,
+                name: `PETARUNG KANDIDAT #${i}`,
+                points: 70000000 - (i * 195000),
+                gen: Math.floor(Math.random() * 18),
+                img: "",
+                isMe: false
+            });
+        }
+        if(namaUserLokal) hubungkanAkunPemainLokal();
+        database.ref('fight_rank_system/players').set(daftarPetarung);
+    }
+
+    // LISTENER SERVER REALTIME
+    database.ref('fight_rank_system/players').on('value', (snapshot) => {
+        const dataServer = snapshot.val();
+        if (dataServer) {
+            daftarPetarung = Object.values(dataServer).filter(p => p !== null);
+            if(namaUserLokal) cekStatusAkunSaya();
+            renderTampilanLeaderboard();
+        } else {
+            inisialisasiDatabaseBaru();
+        }
+    });
+
+    function cekStatusAkunSaya() {
+        daftarPetarung.forEach(p => {
+            p.isMe = (p.name && p.name.toUpperCase() === namaUserLokal.toUpperCase());
+        });
+    }
+
+    // INTERFACE RENDERER ENGINE
+    function renderTampilanLeaderboard() {
+        daftarPetarung.sort((a, b) => b.points - a.points);
+        const box = document.getElementById('leaderboard-box');
+        box.innerHTML = "";
+
+        daftarPetarung.forEach((p, indeks) => {
+            const posisiRank = indeks + 1;
+            
+            if(p.isMe) {
+                document.getElementById('logged-out-view').style.display = 'none';
+                document.getElementById('logged-in-view').style.display = 'flex';
+                const st = document.getElementById('status-login');
+                st.innerText = "ONLINE"; st.style.color = "var(--text-neon)";
+                document.getElementById('my-name').innerText = p.name;
+                document.getElementById('my-rank').innerText = `#${posis
